@@ -1,0 +1,160 @@
+بالتأكيد، إليك أمر توجيهي مفصل ومباشر لنموذج لغة متخصص في البرمجة، مصمم لإنشاء التطبيق الذي وصفته.
+
+الأمر التوجيهي (Prompt):
+
+المهمة: إنشاء تطبيق ويب يعمل كمحرر نصوص متخصص لكتابة السيناريوهات باللغة العربية.
+
+المسمى الوظيفي: أنت مطور برمجيات خبير متخصص في تطوير تطبيقات الويب التفاعلية باستخدام HTML, CSS, و JavaScript. مهمتك هي بناء نموذج أولي وظيفي كامل للمحرر المطلوب.
+
+المواصفات الأساسية للتطبيق:
+
+واجهة المستخدم (UI):
+
+صفحة ويب بسيطة تحتوي على عنصر div قابل للتحرير (contenteditable="true") ليكون بمثابة منطقة الكتابة الرئيسية.
+
+أزرار لاستيراد الملفات (<input type="file">) من الأنواع التالية: txt, docx, pdf.
+
+الوظائف الأساسية:
+
+التنسيق الفوري (Real-time Formatting): يجب على المحرر أن يحلل النص ويطبق التنسيقات المحددة أثناء قيام المستخدم بالكتابة.
+
+تنسيق عند اللصق (Format on Paste): عند لصق نص في المحرر، يجب أن يقوم النظام بتحليله وتطبيق التنسيقات فورًا.
+
+تنسيق عند التحميل (Format on Upload): عند تحميل ملف نصي، يجب استخلاص المحتوى النصي منه، ثم تحليله وتنسيقه وعرضه في المحرر.
+
+قواعد التحليل والتنسيق (Parsing and Formatting Logic):
+
+يجب على النظام التعرف على العناصر البنيوية للسيناريو وتطبيق الأصناف (CSS Classes) التالية عليها. قم بتنفيذ منطق التحليل باستخدام JavaScript لتحديد كل عنصر بناءً على أنماط محددة.
+
+1. البسملة (basmala):
+
+النمط: التعرف على عبارة "بسم الله الرحمن الرحيم".
+
+الإجراء: يتم تغليفها في وسم يحمل الصنف .basmala.
+
+CSS:
+
+CSS
+
+.basmala {
+  text-align: left;
+  font-weight: bold;
+  font-size: 18pt;
+  margin: 20px 0;
+}
+2. رأس المشهد (scene-header):
+
+النمط: التعرف على الأسطر التي تبدأ بكلمة "مشهد" أو "م." متبوعة برقم، ثم معلومات (داخلي/خارجي) و (ليل/نهار)، ثم اسم المكان.
+
+الإجراء: يجب تحليل هذا السطر وتقسيمه إلى ثلاثة مكونات رئيسية ووضعها في الهيكل التالي:
+
+HTML
+
+<div class="scene-header-container">
+  <div class="scene-header-top-line">
+    <span class="scene-header-1">{رقم المشهد}</span>
+    <span class="scene-header-2">{الوقت + داخلي/خارجي}</span>
+  </div>
+  <div class="scene-header-3">{المكان المحدد}</div>
+</div>
+CSS:
+
+CSS
+
+.scene-header-container {
+  width: 100%;
+  overflow: hidden; /* To contain floats */
+  margin-bottom: 20px;
+}
+.scene-header-top-line {
+  width: 100%;
+  display: block;
+  overflow: hidden;
+}
+.scene-header-1 {
+  font-weight: bold;
+  font-size: 16pt;
+  float: right;
+  margin: 0 10px;
+}
+.scene-header-2 {
+  font-weight: normal;
+  font-size: 14pt;
+  float: left;
+  margin: 0 10px;
+  color: #444;
+}
+.scene-header-3 {
+  text-align: center;
+  font-size: 13pt;
+  font-style: italic;
+  margin-top: 4px;
+  margin-bottom: 12px;
+  clear: both; /* Ensure it is on a new line */
+}
+3. السرد الحركي (Action):
+
+النمط: أي فقرة نصية لا تتطابق مع أي من الأنماط الأخرى (رأس مشهد، حوار، انتقال).
+
+الإجراء: يتم تغليفها في وسم يحمل الصنف .action.
+
+CSS:
+
+CSS
+
+.action {
+  text-align: right; /* Default Arabic alignment */
+  /* Page margins will be handled by the body/main container */
+}
+4. الكتلة الحوارية (Dialogue Block):
+
+النمط: تتكون من اسم شخصية (عادةً ما يكون بأحرف كبيرة أو يتبعه سطر جديد)، ثم إرشادات أدائية (نص بين قوسين)، ثم نص الحوار.
+
+الإجراء: يتم تغليف الكتلة بأكملها (اسم الشخصية، الإرشادات، الحوار) في حاوية واحدة تحمل الصنف .dialogue-block.
+
+CSS:
+
+CSS
+
+.dialogue-block {
+  /* Creates the central column effect */
+  margin-left: 2.5in; /* 1in page margin + 1.5in extra */
+  margin-right: 2.5in; /* 1.5in page margin + 1in extra */
+  /* The prompt specifies 1.5in on both sides *in addition* to page margins.
+     Assuming standard page margins of 1" left and 1.5" right. */
+  text-align: center;
+}
+ملاحظة تنفيذية: يجب أن يتم تطبيق الهوامش الأساسية للصفحة (1.5 بوصة يمين و 1 بوصة يسار) على العنصر الحاوي الرئيسي للمحرر (body أو حاوية رئيسية).
+
+5. مؤشرات الانتقال (Transition):
+
+النمط: التعرف على كلمات مفتاحية مثل "قطع إلى:"، "انتقال إلى:"، "قطع."، إلخ. غالبًا ما تكون في سطر منفصل وبأحرف كبيرة.
+
+الإجراء: يتم تغليفها في وسم يحمل الصنف .transition.
+
+CSS:
+
+CSS
+
+.transition {
+  text-align: center;
+}
+خطة التنفيذ المقترحة:
+
+HTML: قم ببناء الهيكل الأساسي للصفحة.
+
+CSS: قم بتعريف جميع الأصناف المذكورة أعلاه في ملف CSS منفصل. قم بتضمين إعدادات الصفحة الأساسية مثل اتجاه النص من اليمين إلى اليسار (direction: rtl;) والهوامش الأساسية.
+
+JavaScript:
+
+الوظيفة الرئيسية parseAndFormat(text): هذه هي الوظيفة الأساسية التي ستستقبل نصًا خامًا وتعيد سلسلة نصية مهيكلة بـ HTML.
+
+المنطق الداخلي للوظيفة: استخدم تعابير النمط (Regular Expressions) لتحديد كل عنصر من عناصر السيناريو. قم بالمرور على النص سطراً بسطر أو ككتلة واحدة لتطبيق القواعد.
+
+معالجات الأحداث (Event Handlers):
+
+اربط حدث input الخاص بمنطقة التحرير لاستدعاء parseAndFormat بشكل مستمر.
+
+اربط حدث paste لتنظيف النص الملصق وتمريره إلى parseAndFormat.
+
+أنشئ وظيفة لمعالجة تحميل الملفات، واستخدم مكتبات مثل docx.js أو pdf.js (للتنفيذ من جانب العميل) لقراءة محتوى الملفات قبل تمريره إلى parseAndFormat.
