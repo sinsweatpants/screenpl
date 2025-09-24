@@ -17,14 +17,75 @@ export default function ScreenplayEditor({ content, onContentChange }: Screenpla
 
   const handleInput = useCallback(() => {
     if (editorRef.current) {
-      const newContent = editorRef.current.textContent || "";
+      // Extract text content with proper line breaks
+      const newContent = extractTextFromDiv(editorRef.current);
       onContentChange(newContent);
       
       // Add to undo stack
       setUndoStack(prev => [...prev.slice(-19), newContent]);
       setRedoStack([]);
+      
+      // Apply real-time formatting with debounce
+      setTimeout(() => {
+        if (editorRef.current) {
+          const textToFormat = extractTextFromDiv(editorRef.current);
+          console.log('Text to format:', JSON.stringify(textToFormat));
+          const formatted = parseAndFormat(textToFormat);
+          console.log('Formatted HTML:', formatted);
+          
+          if (editorRef.current.innerHTML !== formatted) {
+            // Save cursor position
+            const selection = window.getSelection();
+            const range = selection?.getRangeAt(0);
+            const startOffset = range?.startOffset || 0;
+            
+            editorRef.current.innerHTML = formatted;
+            
+            // Try to restore cursor position
+            try {
+              if (selection && editorRef.current.lastChild) {
+                const newRange = document.createRange();
+                const lastNode = editorRef.current.lastChild;
+                newRange.setStartAfter(lastNode);
+                newRange.setEndAfter(lastNode);
+                selection.removeAllRanges();
+                selection.addRange(newRange);
+              }
+            } catch (e) {
+              // Ignore cursor positioning errors
+            }
+          }
+        }
+      }, 500);
     }
   }, [onContentChange]);
+
+  // Helper function to extract text with proper line breaks
+  const extractTextFromDiv = (div: HTMLDivElement): string => {
+    const children = Array.from(div.childNodes);
+    let text = '';
+    
+    for (const child of children) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        text += child.textContent || '';
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        const element = child as HTMLElement;
+        if (element.tagName === 'DIV' || element.tagName === 'P' || element.tagName === 'BR') {
+          if (text && !text.endsWith('\n')) {
+            text += '\n';
+          }
+          text += element.textContent || '';
+          if (!text.endsWith('\n')) {
+            text += '\n';
+          }
+        } else {
+          text += element.textContent || '';
+        }
+      }
+    }
+    
+    return text.trim();
+  };
 
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
     e.preventDefault();
