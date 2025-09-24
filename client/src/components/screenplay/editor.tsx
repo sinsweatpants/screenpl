@@ -62,29 +62,50 @@ export default function ScreenplayEditor({ content, onContentChange }: Screenpla
 
   // Helper function to extract text with proper line breaks
   const extractTextFromDiv = (div: HTMLDivElement): string => {
-    const children = Array.from(div.childNodes);
-    let text = '';
-    
-    for (const child of children) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        text += child.textContent || '';
-      } else if (child.nodeType === Node.ELEMENT_NODE) {
-        const element = child as HTMLElement;
-        if (element.tagName === 'DIV' || element.tagName === 'P' || element.tagName === 'BR') {
-          if (text && !text.endsWith('\n')) {
-            text += '\n';
-          }
-          text += element.textContent || '';
-          if (!text.endsWith('\n')) {
-            text += '\n';
-          }
-        } else {
-          text += element.textContent || '';
+    const extractTextRecursively = (node: Node): string => {
+      let text = '';
+      
+      if (node.nodeType === Node.TEXT_NODE) {
+        return node.textContent || '';
+      }
+      
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const element = node as HTMLElement;
+        const tagName = element.tagName.toLowerCase();
+        
+        // Block elements should create new lines
+        const isBlockElement = ['div', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(tagName);
+        
+        if (tagName === 'br') {
+          return '\n';
+        }
+        
+        // For block elements, add newline before content if needed
+        if (isBlockElement && text && !text.endsWith('\n')) {
+          text += '\n';
+        }
+        
+        // Process child nodes
+        for (const child of Array.from(node.childNodes)) {
+          text += extractTextRecursively(child);
+        }
+        
+        // For block elements, add newline after content
+        if (isBlockElement && !text.endsWith('\n')) {
+          text += '\n';
         }
       }
+      
+      return text;
+    };
+    
+    let result = '';
+    for (const child of Array.from(div.childNodes)) {
+      result += extractTextRecursively(child);
     }
     
-    return text.trim();
+    // Clean up extra newlines but preserve intentional line breaks
+    return result.replace(/\n{3,}/g, '\n\n').trim();
   };
 
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
