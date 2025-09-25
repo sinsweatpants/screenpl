@@ -33,8 +33,8 @@ export function parseAndFormat(text: string): string {
       
       // Check if place is empty and next line exists (scene header spanning two lines)
       if (!place && i + 1 < lines.length && lines[i + 1].trim() && 
-          !lines[i + 1].trim().match(/^(مشهد|م\.)\s*\d+/) &&
-          !lines[i + 1].trim().match(/^[أ-ي\s]+:$/)) {
+          !Patterns.sceneHeaderPrefix.test(lines[i + 1].trim()) &&
+          !Patterns.characterNames.test(lines[i + 1].trim())) {
         i++;
         place = lines[i].trim();
       }
@@ -99,8 +99,10 @@ export function extractPlainText(html: string): string {
 export function countElements(text: string) {
   const lines = text.split('\n');
   const scenes = lines.filter(line => Patterns.sceneHeaderPrefix.test(line.trim())).length;
+  const characters = lines.filter(line => Patterns.characterNames.test(line.trim())).length;
+  const transitions = lines.filter(line => Patterns.transitions.test(line.trim())).length;
   const words = text.trim().split(/\s+/).filter(word => word.length > 0).length;
   const pages = Math.max(1, Math.ceil(words / 250));
   
-  return { scenes, words, pages };
+  return { scenes, words, pages, characters, transitions };
 }

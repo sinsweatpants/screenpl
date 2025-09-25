@@ -6,22 +6,66 @@ import ScreenplayEditorComponent from "@/components/screenplay/editor";
 import Sidebar from "@/components/screenplay/sidebar";
 import StatusBar from "@/components/screenplay/status-bar";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { countElements } from "@/lib/screenplay-parser";
 
 export default function ScreenplayEditor() {
   const [content, setContent] = useState("");
+  const [currentScreenplayId, setCurrentScreenplayId] = useState<string | null>(null);
+  const [title, setTitle] = useState("سيناريو جديد");
   const [stats, setStats] = useState({
     scenes: 0,
     words: 0,
     pages: 1,
-    lastSaved: "منذ دقيقتين"
+    lastSaved: "لم يتم الحفظ بعد"
   });
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Auto-save mutation
+  const saveMutation = useMutation({
+    mutationFn: async ({ title, content }: { title: string; content: string }) => {
+      if (currentScreenplayId) {
+        // Update existing screenplay
+        const response = await apiRequest('PUT', `/api/screenplays/${currentScreenplayId}`, {
+          title,
+          content
+        });
+        return response.json();
+      } else {
+        // Create new screenplay
+        const response = await apiRequest('POST', '/api/screenplays', {
+          title,
+          content
+        });
+        return response.json();
+      }
+    },
+    onSuccess: (data) => {
+      if (!currentScreenplayId) {
+        setCurrentScreenplayId(data.id);
+      }
+      setStats(prev => ({
+        ...prev,
+        lastSaved: "تم الحفظ للتو"
+      }));
+      queryClient.invalidateQueries({ queryKey: ['/api/screenplays'] });
+    },
+    onError: () => {
+      toast({
+        title: "خطأ في الحفظ",
+        description: "فشل في حفظ السيناريو",
+        variant: "destructive"
+      });
+    }
+  });
 
   const handleSave = () => {
-    // TODO: Implement save functionality
+    saveMutation.mutate({ title, content });
     toast({
-      title: "تم الحفظ",
-      description: "تم حفظ السيناريو بنجاح",
+      title: "جاري الحفظ...",
+      description: "يتم حفظ السيناريو",
     });
   };
 
@@ -46,15 +90,8 @@ export default function ScreenplayEditor() {
   const updateStats = (newContent: string) => {
     setContent(newContent);
     
-    // Count scenes (rough estimation based on scene headers)
-    const sceneMatches = newContent.match(/مشهد|م\./g);
-    const scenes = sceneMatches ? sceneMatches.length : 0;
-    
-    // Count words
-    const words = newContent.trim().split(/\s+/).filter(word => word.length > 0).length;
-    
-    // Estimate pages (250 words per page)
-    const pages = Math.max(1, Math.ceil(words / 250));
+    // Use the improved countElements function
+    const { scenes, words, pages } = countElements(newContent);
     
     setStats(prev => ({
       ...prev,
@@ -63,6 +100,19 @@ export default function ScreenplayEditor() {
       pages
     }));
   };
+
+  // Auto-save every 30 seconds if content has changed
+  useEffect(() => {
+    if (!content.trim()) return;
+    
+    const autoSaveInterval = setInterval(() => {
+      if (content.trim()) {
+        saveMutation.mutate({ title, content });
+      }
+    }, 30000); // Auto-save every 30 seconds
+    
+    return () => clearInterval(autoSaveInterval);
+  }, [content, title, saveMutation]);
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
@@ -75,15 +125,17 @@ export default function ScreenplayEditor() {
                 محرر السيناريو العربي
               </h1>
               <span className="text-sm text-muted-foreground">Arabic Screenplay Editor</span>
+              <span className="text-xs text-muted-foreground">| {title}</span>
             </div>
             <div className="flex items-center space-x-2 space-x-reverse">
               <Button 
                 onClick={handleSave} 
+                disabled={saveMutation.isPending}
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
                 data-testid="button-save"
               >
                 <Save className="w-4 h-4 ml-2" />
-                حفظ
+                {saveMutation.isPending ? "جاري الحفظ..." : "حفظ"}
               </Button>
               <Button 
                 variant="secondary" 
