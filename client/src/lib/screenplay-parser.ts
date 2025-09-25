@@ -1,3 +1,5 @@
+import { Patterns } from './patterns';
+
 // Helper function to escape HTML content to prevent XSS
 function escapeHtml(text: string): string {
   const div = document.createElement('div');
@@ -19,11 +21,11 @@ export function parseAndFormat(text: string): string {
     }
     
     // Basmala detection
-    if (line.includes('بسم الله الرحمن الرحيم')) {
+    if (Patterns.basmala.test(line)) {
       formattedHTML += `<div class="basmala">${escapeHtml(line)}</div>`;
     }
     // Scene header detection
-    else if (line.match(/^(مشهد|م\.)\s*\d+/)) {
+    else if (Patterns.sceneHeaderPrefix.test(line)) {
       const parts = line.split(/[\s-]+/);
       const sceneNum = parts.slice(0, 2).join(' ');
       const timeLocation = parts.slice(2, 4).join(' - ');
@@ -47,28 +49,28 @@ export function parseAndFormat(text: string): string {
         </div>`;
     }
     // Transition detection
-    else if (line.match(/(قطع إلى|انتقال إلى|قطع\.|انتقال|فيد إلى|فيد من)/)) {
+    else if (Patterns.transitions.test(line)) {
       formattedHTML += `<div class="transition">${escapeHtml(line)}</div>`;
     }
-    // Character name detection (line ending with colon or all caps)
-    else if (line.match(/^[أ-ي\s]+:$/) || (line === line.toUpperCase() && line.match(/^[أ-ي\s]+$/))) {
+    // Character name detection
+    else if (Patterns.characterNames.test(line)) {
       let dialogueBlock = `<div class="dialogue-block">`;
       dialogueBlock += `<div class="character-name">${escapeHtml(line.replace(':', ''))}</div>`;
       
       // Check for parenthetical in next line
-      if (i + 1 < lines.length && lines[i + 1].trim().match(/^\(.+\)$/)) {
+      if (i + 1 < lines.length && Patterns.parenShaped.test(lines[i + 1].trim())) {
         i++;
         dialogueBlock += `<div class="parenthetical">${escapeHtml(lines[i].trim())}</div>`;
       }
       
       // Get dialogue text from next lines until empty line or new element
       while (i + 1 < lines.length && lines[i + 1].trim() && 
-             !lines[i + 1].trim().match(/^(مشهد|م\.)\s*\d+/) &&
-             !lines[i + 1].trim().match(/(قطع إلى|انتقال إلى|قطع\.|انتقال|فيد إلى|فيد من)/) &&
-             !lines[i + 1].trim().match(/^[أ-ي\s]+:$/)) {
+             !Patterns.sceneHeaderPrefix.test(lines[i + 1].trim()) &&
+             !Patterns.transitions.test(lines[i + 1].trim()) &&
+             !Patterns.characterNames.test(lines[i + 1].trim())) {
         i++;
         const dialogueLine = lines[i].trim();
-        if (dialogueLine.match(/^\(.+\)$/)) {
+        if (Patterns.parenShaped.test(dialogueLine)) {
           dialogueBlock += `<div class="parenthetical">${escapeHtml(dialogueLine)}</div>`;
         } else {
           dialogueBlock += `<div class="dialogue-text">${escapeHtml(dialogueLine)}</div>`;
@@ -95,7 +97,8 @@ export function extractPlainText(html: string): string {
 }
 
 export function countElements(text: string) {
-  const scenes = (text.match(/(مشهد|م\.)\s*\d+/g) || []).length;
+  const lines = text.split('\n');
+  const scenes = lines.filter(line => Patterns.sceneHeaderPrefix.test(line.trim())).length;
   const words = text.trim().split(/\s+/).filter(word => word.length > 0).length;
   const pages = Math.max(1, Math.ceil(words / 250));
   
